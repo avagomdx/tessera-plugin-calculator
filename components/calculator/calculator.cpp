@@ -224,6 +224,8 @@ class Pad {
   void create(lv_obj_t *parent, int width, int height) {
     w_ = width;
     h_ = height;
+    // The keys touch: a square grid without room between them; a hairline in the card's colour marks each key.
+    // Only the display keeps a little room above the keys.
     gap_ = ui::px(ui::large() ? 8 : 5);
     mark_ = plugin_->text("decimal_mark");
     if (mark_.empty()) mark_ = ",";
@@ -237,7 +239,7 @@ class Pad {
     display_h_ = std::min(sum_h + value_h + gap_, h_ * 2 / 5);
     // The five rows of keys always fit: when keys of a comfortable height (7 mm) leave too little room, the display
     // gives way first (down to one line of the smallest number face), then the keys get lower.
-    const int keys_room = 5 * ui::mm(7) + 5 * gap_;
+    const int keys_room = 5 * ui::mm(7) + gap_;
     if (h_ - display_h_ < keys_room)
       display_h_ = std::max(ui::line_height(Font::TITLE), std::min(display_h_, h_ - keys_room));
     show_sum_ = display_h_ >= sum_h + ui::line_height(Font::TITLE);
@@ -251,19 +253,22 @@ class Pad {
     lv_obj_set_style_text_align(value_, LV_TEXT_ALIGN_RIGHT, 0);
 
     const int top = display_h_ + gap_;
-    kw_ = (w_ - 3 * gap_) / 4;
-    kh_ = std::max(1, (h_ - top - 4 * gap_) / 5);
+    kw_ = w_ / 4;
+    kh_ = std::max(1, (h_ - top) / 5);
     for (int i = 0; i < KEY_COUNT; i++) {
       const KeySpec &s = KEYS[i];
       Key &k = keys_[i];
-      k.x = s.col * (kw_ + gap_);
-      k.y = top + s.row * (kh_ + gap_);
-      k.w = s.span * kw_ + (s.span - 1) * gap_;
-      k.h = kh_;
+      k.x = s.col * kw_;
+      k.y = top + s.row * kh_;
+      // The last column and row take the pixels left over, so the grid ends at the room's edge.
+      k.w = s.col + s.span == 4 ? w_ - k.x : s.span * kw_;
+      k.h = s.row == 4 ? h_ - k.y : kh_;
       k.block = ui::block(parent, fill_of(s.kind));
       lv_obj_set_pos(k.block, k.x, k.y);
       lv_obj_set_size(k.block, k.w, k.h);
-      lv_obj_set_style_radius(k.block, std::min(k.w, k.h) / 2, 0);  // round keys, a pill for the wide 0
+      lv_obj_set_style_radius(k.block, 0, 0);  // square keys
+      lv_obj_set_style_border_width(k.block, 1, 0);
+      lv_obj_set_style_border_color(k.block, ui::card_color(), 0);
       if (s.kind == Kind::EQUALS) ui::set_fill(k.block, Tone::GOOD, theme::ACCENT);  // = in green
       ui::takes_taps(k.block);
       const Font face = s.kind == Kind::FUNCTION && s.key != '%' ? Font::BODY_LARGE : Font::HEADLINE;
@@ -312,6 +317,7 @@ class Pad {
   void on_theme() {
     for (int i = 0; i < KEY_COUNT; i++) {
       ui::set_fill(keys_[i].block, KEYS[i].kind == Kind::EQUALS ? Tone::GOOD : Tone::NORMAL, fill_of(KEYS[i].kind));
+      lv_obj_set_style_border_color(keys_[i].block, ui::card_color(), 0);
       ui::set_color(keys_[i].label, ink_of(KEYS[i].kind));
     }
     ui::set_color(sum_, theme::MUTED);

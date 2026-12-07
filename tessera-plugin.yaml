@@ -1,7 +1,7 @@
 # Calculator: a calculator on the screen, as a tile that opens it over the page, or on a whole page of its own. It needs
 # no internet and nothing of Home Assistant. Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: calculator
-version: 0.1.1
+version: 0.1.2
 # 0.31: keys that light under a finger (ui::takes_taps) and take fast taps (tap_repeats).
 api: "0.31"
 icon: plus
