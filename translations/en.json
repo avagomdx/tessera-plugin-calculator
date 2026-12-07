@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "name": "English"
+  },
+  "screen": {
+    "tile_name": "Calculator",
+    "decimal_mark": ".",
+    "error": "Error",
+    "key_back": "⌫",
+    "key_clear": "C",
+    "tap_to_open": "Tap to calculate"
+  },
+  "app": {
+    "name": "Calculator",
+    "summary": "A calculator on your screen, with large round keys: on a tile that opens it, or on a page of its own.",
+    "tile_name": "Calculator",
+    "tile_example": "12.5 × 3 = 37.5",
+    "card_name": "Calculator"
+  }
+}

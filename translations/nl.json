@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "name": "Nederlands"
+  },
+  "screen": {
+    "tile_name": "Rekenmachine",
+    "decimal_mark": ",",
+    "error": "Fout",
+    "key_back": "⌫",
+    "key_clear": "C",
+    "tap_to_open": "Tik om te rekenen"
+  },
+  "app": {
+    "name": "Calculator",
+    "summary": "Een rekenmachine op je scherm, met grote ronde toetsen: op een tegel die hem opent, of op een eigen pagina.",
+    "tile_name": "Rekenmachine",
+    "tile_example": "12,5 × 3 = 37,5",
+    "card_name": "Rekenmachine"
+  }
+}

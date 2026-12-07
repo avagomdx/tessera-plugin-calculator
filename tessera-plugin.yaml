@@ -1,0 +1,29 @@
+# Calculator: a calculator on the screen, as a tile that opens it over the page, or on a whole page of its own. It needs
+# no internet and nothing of Home Assistant. Every field is explained in docs/MANIFEST.md of tessera-plugins.
+id: calculator
+version: 0.1.0
+# 0.31: keys that light under a finger (ui::takes_taps) and take fast taps (tap_repeats).
+api: "0.31"
+icon: plus
+maintainer: avagomdx
+license: MIT
+stage: beta
+topics: [tech]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 10
+
+tiles:
+  - id: calculator
+    name: tile_name
+    icon: plus
+    # Small: the last result, a tap opens the calculator. The whole page: the calculator itself.
+    sizes: { min: 1x1, max: 2x2, full: true }
+    # Nineteen keys of a block and a label, and the two lines of the display.
+    memory: 4600
+    example: tile_example
+
+# The calculator over the page, from a tap on the small tile.
+cards:
+  - { id: pad, name: card_name, wide: true }
