@@ -327,13 +327,13 @@ class Pad {
     lv_obj_t *block{}, *label{};
   };
 
-  // The colours of an iPhone's calculator, the same in light and dark: dark grey digits with white, light grey
-  // functions with black, orange operators with white. The operator just pressed turns white with orange, until the
-  // next number is typed.
+  // The colours of an iPhone's calculator, dark in both looks (theme roles that keep their colour): dark grey digits
+  // with white, light grey functions with black, orange operators with white. The operator just pressed turns white
+  // with orange, until the next number is typed.
   void colour_keys() {
-    static const lv_color_t DIGIT = lv_color_hex(0x333333), FUNCTION = lv_color_hex(0xA5A5A5),
-                            ORANGE = lv_color_hex(0xFF9F0A), WHITE = lv_color_hex(0xFFFFFF),
-                            BLACK = lv_color_hex(0x000000);
+    const lv_color_t DIGIT = ui::color(theme::BUTTON_DARK), FUNCTION = ui::color(theme::CAMERA_NOTE),
+                     ORANGE = ui::color(theme::ENERGY_SOLAR), WHITE = ui::color(theme::ON_ACCENT),
+                     BLACK = ui::color(theme::QR_DARK);
     const char pending = plugin_->engine().pending();
     for (int i = 0; i < KEY_COUNT; i++) {
       lv_color_t fill = DIGIT, ink = WHITE;
