@@ -17,6 +17,8 @@ class Engine {
   std::string sum(const std::string &mark, const char *const signs[4]) const;
   bool failed() const { return failed_; }
   bool has_result() const { return done_; }
+  // The operator just pressed, while the next number is not yet typed ('+', '-', '*' or '/'); 0 for none.
+  char pending() const { return !done_ && entry_.empty() && !ops_.empty() ? ops_.back() : 0; }
 
   static std::string format(double v, const std::string &mark);
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - 2026-12-07
+- Looks like an iPhone's calculator: round keys with room between them (capsules on a wide, low tile, as on a phone
+  turned on its side), dark grey digits, light grey functions, orange operators. The operator just pressed turns white
+  with orange until the next number is typed.
+
 ## 0.1.2 - 2026-12-07
 - Square keys in a grid without room between them; a hairline in the card's colour marks each key. The grid fills the
   room to its edges.

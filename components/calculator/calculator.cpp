@@ -224,9 +224,8 @@ class Pad {
   void create(lv_obj_t *parent, int width, int height) {
     w_ = width;
     h_ = height;
-    // The keys touch: a square grid without room between them; a hairline in the card's colour marks each key.
-    // Only the display keeps a little room above the keys.
-    gap_ = ui::px(ui::large() ? 8 : 5);
+    // As on an iPhone: round keys with room between them, dark grey digits, light grey functions, orange operators.
+    gap_ = ui::px(ui::large() ? 10 : 6);
     mark_ = plugin_->text("decimal_mark");
     if (mark_.empty()) mark_ = ",";
     // The signs as the screen's fonts have them, with plain ones where they do not.
@@ -239,7 +238,7 @@ class Pad {
     display_h_ = std::min(sum_h + value_h + gap_, h_ * 2 / 5);
     // The five rows of keys always fit: when keys of a comfortable height (7 mm) leave too little room, the display
     // gives way first (down to one line of the smallest number face), then the keys get lower.
-    const int keys_room = 5 * ui::mm(7) + gap_;
+    const int keys_room = 5 * ui::mm(7) + 5 * gap_;
     if (h_ - display_h_ < keys_room)
       display_h_ = std::max(ui::line_height(Font::TITLE), std::min(display_h_, h_ - keys_room));
     show_sum_ = display_h_ >= sum_h + ui::line_height(Font::TITLE);
@@ -253,26 +252,28 @@ class Pad {
     lv_obj_set_style_text_align(value_, LV_TEXT_ALIGN_RIGHT, 0);
 
     const int top = display_h_ + gap_;
-    kw_ = w_ / 4;
-    kh_ = std::max(1, (h_ - top) / 5);
+    kw_ = std::max(1, (w_ - 3 * gap_) / 4);
+    kh_ = std::max(1, (h_ - top - 4 * gap_) / 5);
+    // Round keys when the room is near square for them; on a wide, low room capsules (as on a phone turned on its side).
+    int left = 0;
+    if (kh_ * 6 >= kw_ * 5) {
+      kw_ = kh_ = std::min(kw_, kh_);
+      left = (w_ - 4 * kw_ - 3 * gap_) / 2;
+    }
     for (int i = 0; i < KEY_COUNT; i++) {
       const KeySpec &s = KEYS[i];
       Key &k = keys_[i];
-      k.x = s.col * kw_;
-      k.y = top + s.row * kh_;
-      // The last column and row take the pixels left over, so the grid ends at the room's edge.
-      k.w = s.col + s.span == 4 ? w_ - k.x : s.span * kw_;
-      k.h = s.row == 4 ? h_ - k.y : kh_;
-      k.block = ui::block(parent, fill_of(s.kind));
+      k.x = left + s.col * (kw_ + gap_);
+      k.y = top + s.row * (kh_ + gap_);
+      k.w = s.span * kw_ + (s.span - 1) * gap_;
+      k.h = kh_;
+      k.block = ui::block(parent, theme::RAISED);
       lv_obj_set_pos(k.block, k.x, k.y);
       lv_obj_set_size(k.block, k.w, k.h);
-      lv_obj_set_style_radius(k.block, 0, 0);  // square keys
-      lv_obj_set_style_border_width(k.block, 1, 0);
-      lv_obj_set_style_border_color(k.block, ui::card_color(), 0);
-      if (s.kind == Kind::EQUALS) ui::set_fill(k.block, Tone::GOOD, theme::ACCENT);  // = in green
+      lv_obj_set_style_radius(k.block, LV_RADIUS_CIRCLE, 0);  // circles, a capsule for the wide 0
       ui::takes_taps(k.block);
       const Font face = s.kind == Kind::FUNCTION && s.key != '%' ? Font::BODY_LARGE : Font::HEADLINE;
-      k.label = ui::label(parent, face, ink_of(s.kind));
+      k.label = ui::label(parent, face, theme::INK);
       // The wide 0 has its digit over the first column, as on a phone.
       lv_obj_set_size(k.label, s.span > 1 ? kw_ : k.w, ui::line_height(face));
       lv_obj_set_style_text_align(k.label, LV_TEXT_ALIGN_CENTER, 0);
@@ -312,14 +313,10 @@ class Pad {
     lv_obj_set_pos(value_, 0, std::max(0, display_h_ - vh));
     lv_obj_set_pos(sum_, 0, std::max(0, display_h_ - vh - ui::line_height(Font::BODY_LARGE)));
     ui::set_tone(value_, e.failed() ? Tone::ALERT : Tone::NORMAL, theme::INK);
+    colour_keys();
   }
 
   void on_theme() {
-    for (int i = 0; i < KEY_COUNT; i++) {
-      ui::set_fill(keys_[i].block, KEYS[i].kind == Kind::EQUALS ? Tone::GOOD : Tone::NORMAL, fill_of(KEYS[i].kind));
-      lv_obj_set_style_border_color(keys_[i].block, ui::card_color(), 0);
-      ui::set_color(keys_[i].label, ink_of(KEYS[i].kind));
-    }
     ui::set_color(sum_, theme::MUTED);
     paint();
   }
@@ -330,16 +327,29 @@ class Pad {
     lv_obj_t *block{}, *label{};
   };
 
-  static theme::Role fill_of(Kind kind) {
-    switch (kind) {
-      case Kind::OPERATOR:
-      case Kind::EQUALS: return theme::ACCENT;
-      case Kind::FUNCTION: return theme::TRACK;
-      default: return theme::RAISED;
+  // The colours of an iPhone's calculator, the same in light and dark: dark grey digits with white, light grey
+  // functions with black, orange operators with white. The operator just pressed turns white with orange, until the
+  // next number is typed.
+  void colour_keys() {
+    static const lv_color_t DIGIT = lv_color_hex(0x333333), FUNCTION = lv_color_hex(0xA5A5A5),
+                            ORANGE = lv_color_hex(0xFF9F0A), WHITE = lv_color_hex(0xFFFFFF),
+                            BLACK = lv_color_hex(0x000000);
+    const char pending = plugin_->engine().pending();
+    for (int i = 0; i < KEY_COUNT; i++) {
+      lv_color_t fill = DIGIT, ink = WHITE;
+      switch (KEYS[i].kind) {
+        case Kind::FUNCTION: fill = FUNCTION, ink = BLACK; break;
+        case Kind::OPERATOR:
+          if (KEYS[i].key == pending) fill = WHITE, ink = ORANGE;
+          else fill = ORANGE;
+          break;
+        case Kind::EQUALS: fill = ORANGE; break;
+        default: break;
+      }
+      lv_obj_set_style_bg_color(keys_[i].block, fill, 0);
+      lv_obj_set_style_bg_opa(keys_[i].block, LV_OPA_COVER, 0);
+      lv_obj_set_style_text_color(keys_[i].label, ink, 0);
     }
-  }
-  static theme::Role ink_of(Kind kind) {
-    return kind == Kind::OPERATOR || kind == Kind::EQUALS ? theme::ON_ACCENT : theme::INK;
   }
 
   std::string face_of(char key) const {
