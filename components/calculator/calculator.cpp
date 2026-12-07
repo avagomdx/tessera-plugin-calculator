@@ -235,17 +235,24 @@ class Pad {
     const int sum_h = ui::line_height(Font::BODY_LARGE);
     const int value_h = std::max(ui::line_height(Font::DIGITS), ui::line_height(Font::VALUE));
     display_h_ = std::min(sum_h + value_h + gap_, h_ * 2 / 5);
+    // The five rows of keys always fit: when keys of a comfortable height (7 mm) leave too little room, the display
+    // gives way first (down to one line of the smallest number face), then the keys get lower.
+    const int keys_room = 5 * ui::mm(7) + 5 * gap_;
+    if (h_ - display_h_ < keys_room)
+      display_h_ = std::max(ui::line_height(Font::TITLE), std::min(display_h_, h_ - keys_room));
+    show_sum_ = display_h_ >= sum_h + ui::line_height(Font::TITLE);
     sum_ = ui::label(parent, Font::BODY_LARGE, theme::MUTED);
     lv_obj_set_size(sum_, w_, sum_h);
     lv_obj_set_style_text_align(sum_, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_pos(sum_, 0, std::max(0, display_h_ - value_h - sum_h));
+    lv_obj_set_pos(sum_, 0, 0);
+    if (!show_sum_) lv_obj_add_flag(sum_, LV_OBJ_FLAG_HIDDEN);
     value_ = ui::label(parent, Font::DIGITS, theme::INK);
     lv_obj_set_width(value_, w_);
     lv_obj_set_style_text_align(value_, LV_TEXT_ALIGN_RIGHT, 0);
 
     const int top = display_h_ + gap_;
     kw_ = (w_ - 3 * gap_) / 4;
-    kh_ = std::max(ui::mm(7), (h_ - top - 4 * gap_) / 5);
+    kh_ = std::max(1, (h_ - top - 4 * gap_) / 5);
     for (int i = 0; i < KEY_COUNT; i++) {
       const KeySpec &s = KEYS[i];
       Key &k = keys_[i];
@@ -285,10 +292,11 @@ class Pad {
     Engine &e = plugin_->engine();
     ui::set_text(sum_, e.sum(mark_, signs_));
     const std::string value = e.failed() ? plugin_->text("error") : e.value(mark_);
-    // The largest face the number fits in.
-    Font face = Font::BODY_LARGE;
+    // The largest face the number fits in, in width and in the display's height (under the sum when it shows).
+    const int room = display_h_ - (show_sum_ ? ui::line_height(Font::BODY_LARGE) : 0);
+    Font face = Font::TITLE;
     for (Font f : {Font::DIGITS, Font::VALUE, Font::HEADLINE, Font::TITLE})
-      if (ui::covers(value, f) && ui::text_width(value, f) <= w_) {
+      if (ui::covers(value, f) && ui::text_width(value, f) <= w_ && ui::line_height(f) <= room) {
         face = f;
         break;
       }
@@ -297,6 +305,7 @@ class Pad {
     const int vh = ui::line_height(face);
     lv_obj_set_height(value_, vh);
     lv_obj_set_pos(value_, 0, std::max(0, display_h_ - vh));
+    lv_obj_set_pos(sum_, 0, std::max(0, display_h_ - vh - ui::line_height(Font::BODY_LARGE)));
     ui::set_tone(value_, e.failed() ? Tone::ALERT : Tone::NORMAL, theme::INK);
   }
 
@@ -345,6 +354,7 @@ class Pad {
 
   Calculator *plugin_;
   int w_ = 0, h_ = 0, gap_ = 0, display_h_ = 0, kw_ = 0, kh_ = 0;
+  bool show_sum_ = true;
   std::string mark_;
   const char *signs_[4] = {"+", "-", "x", "/"};
   Key keys_[KEY_COUNT];
