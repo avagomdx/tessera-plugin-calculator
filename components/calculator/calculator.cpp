@@ -1,4 +1,5 @@
 #include "calculator.h"
+#include "esphome/core/hal.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -220,6 +221,26 @@ static constexpr int KEY_COUNT = sizeof KEYS / sizeof KEYS[0];
 class Pad {
  public:
   explicit Pad(Calculator *plugin) : plugin_(plugin) {}
+  ~Pad() { plugin_->forget(this); }
+
+  // A tap on a key: its sum goes on, and the key lights up until the plugin's next interval.
+  char press(int x, int y) {
+    for (int i = 0; i < KEY_COUNT; i++) {
+      const Key &k = keys_[i];
+      if (x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) {
+        plugin_->engine().press(KEYS[i].key);
+        lit_ = i;
+        plugin_->lit(this, millis());
+        paint();
+        return KEYS[i].key;
+      }
+    }
+    return 0;
+  }
+  void unlight() {
+    lit_ = -1;
+    colour_keys();
+  }
 
   void create(lv_obj_t *parent, int width, int height) {
     w_ = width;
@@ -346,6 +367,15 @@ class Pad {
         case Kind::EQUALS: fill = ORANGE; break;
         default: break;
       }
+      // The key just tapped, lighter: a lighter grey for a digit or a function, a light amber for an operator.
+      if (i == lit_) {
+        switch (KEYS[i].kind) {
+          case Kind::FUNCTION: fill = ui::color(theme::KNOB); break;
+          case Kind::OPERATOR:
+          case Kind::EQUALS: fill = ui::color(theme::MARK_AMBER); break;
+          default: fill = ui::color(theme::BUTTON_DARK_PRESSED); break;
+        }
+      }
       lv_obj_set_style_bg_color(keys_[i].block, fill, 0);
       lv_obj_set_style_bg_opa(keys_[i].block, LV_OPA_COVER, 0);
       lv_obj_set_style_text_color(keys_[i].label, ink, 0);
@@ -369,7 +399,7 @@ class Pad {
   }
 
   Calculator *plugin_;
-  int w_ = 0, h_ = 0, gap_ = 0, display_h_ = 0, kw_ = 0, kh_ = 0;
+  int w_ = 0, h_ = 0, gap_ = 0, display_h_ = 0, kw_ = 0, kh_ = 0, lit_ = -1;
   bool show_sum_ = true;
   std::string mark_;
   const char *signs_[4] = {"+", "-", "x", "/"};
@@ -452,10 +482,7 @@ class CalculatorTile : public tessera::Tile {
       return;
     }
     const auto at = tessera::tap_point();
-    const char key = pad_.key_at(at.x, at.y);
-    if (!key) return;
-    plugin_->engine().press(key);
-    pad_.paint();
+    pad_.press(at.x, at.y);
   }
 
  private:
@@ -477,10 +504,7 @@ class PadCard : public tessera::Card {
   bool tap_repeats() override { return true; }
   void on_tap() override {
     const auto at = tessera::tap_point();
-    const char key = pad_.key_at(at.x, at.y);
-    if (!key) return;
-    plugin_->engine().press(key);
-    pad_.paint();
+    if (!pad_.press(at.x, at.y)) return;
     tessera::refresh();  // the tile shows the new number when the card closes
   }
 
@@ -488,6 +512,14 @@ class PadCard : public tessera::Card {
   Calculator *plugin_;
   Pad pad_;
 };
+
+void Calculator::on_interval(uint32_t now_ms) {
+  if (lit_ && now_ms - lit_ms_ >= 150) {
+    Pad *pad = lit_;
+    lit_ = nullptr;
+    pad->unlight();
+  }
+}
 
 void Calculator::setup() {
   add_tile("calculator", [this]() { return new CalculatorTile(this); });
