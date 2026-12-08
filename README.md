@@ -10,7 +10,7 @@ and colours, so the details differ.
 
 | On a whole page | A small tile | Opened over the page |
 |---|---|---|
-| <img src="docs/screenshots/page.png" width="260" alt="Calculator on a whole page: 12,5 × 3 = 37,5 above round keys"> | <img src="docs/screenshots/tile.png" width="260" alt="A small tile with the last result 37,5"> | <img src="docs/screenshots/over-the-page.png" width="260" alt="The calculator over the page, with a back key"> |
+| <img src="docs/screenshots/page.png" width="260" alt="Calculator on a whole page, as on an iPhone: 1.200 + 48,5 = 1.248,5 above round keys, the operators in orange"> | <img src="docs/screenshots/tile.png" width="260" alt="A small tile with the last result 1.248,5"> | <img src="docs/screenshots/over-the-page.png" width="260" alt="The calculator over the page, with a back key"> |
 
 ## Set up
 
